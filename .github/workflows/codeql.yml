@@ -51,7 +51,7 @@ jobs:
             build-mode: none
             runs-on: ubuntu-latest
           - language: swift
-            build-mode: autobuild
+            build-mode: manual
             runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -65,6 +65,19 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended
+
+      # Manual build (not autobuild): autobuild ran `swift build` on the VivijureKit package only,
+      # so App/ (the SwiftUI shell) was never extracted (run 50381648385). This is the repo's own
+      # `app` job command from ci.yml; the app target builds the local package as a dependency.
+      - name: Build Vivijure app (swift only)
+        if: matrix.build-mode == 'manual'
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project Vivijure.xcodeproj -scheme Vivijure \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build
 
       - name: Analyze
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
