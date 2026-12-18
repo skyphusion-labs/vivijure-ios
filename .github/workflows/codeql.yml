@@ -59,6 +59,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # Before Initialize CodeQL on purpose: brew refuses to run under the CodeQL build tracer
+      # ("Cannot install under Rosetta 2", run 50386442926), and generation needs no tracing.
+      - name: Generate Xcode project (swift only)
+        if: matrix.build-mode == 'manual'
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen generate
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
@@ -73,8 +82,6 @@ jobs:
         if: matrix.build-mode == 'manual'
         run: |
           set -euo pipefail
-          brew install xcodegen
-          xcodegen generate
           xcodebuild -project Vivijure.xcodeproj -scheme Vivijure \
             -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO build
